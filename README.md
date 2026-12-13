@@ -274,7 +274,7 @@ Vitest runs in jsdom. React Testing Library tests cover reading-form rendering, 
 
 ![Previous-Month Report](docs/screenshots/previous-month-report.png)
 
-*The previous-month report shows the selected calendar range and a friendly empty state when no readings are present.*
+*The previous-month report summarizes readings from the complete prior calendar month; the chart displays daily averages for the selected month.*
 
 ## Notes
 
