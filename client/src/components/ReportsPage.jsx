@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { api, formatDisplayDate } from '../api.js';
+
+const MonthlyGlucoseChart = lazy(() => import('./MonthlyGlucoseChart.jsx'));
 
 const REPORTS = [
   { key: 'daily', label: 'Daily' },
@@ -29,6 +31,10 @@ export default function ReportsPage({ token, date }) {
 
   return (
     <section className="reports-page">
+      <Suspense fallback={<p className="muted" role="status">Loading chart…</p>}>
+        <MonthlyGlucoseChart token={token} date={date} />
+      </Suspense>
+
       <div className="report-tabs">
         {REPORTS.map((r) => (
           <button key={r.key} className={type === r.key ? 'tab active' : 'tab'} onClick={() => setType(r.key)}>
