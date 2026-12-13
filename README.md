@@ -235,9 +235,37 @@ npm test
 
 These test the form's pure validation rules; there is not yet an automated React component/browser test suite.
 
-## Screenshots
+## Application Screenshots
 
-Screenshots are not included yet. Add reviewed application screenshots here (for example under `docs/screenshots/`) before publishing visual documentation.
+### Authentication
+
+![Login Page](docs/screenshots/login.png)
+
+*The login screen provides sign-in and account registration options.*
+
+### Glucose Readings
+
+![Readings Page with Empty Slots](docs/screenshots/readings-empty.png)
+
+*The readings page shows all four daily slots and makes unrecorded measurements easy to identify.*
+
+![Readings Page with Sample Data](docs/screenshots/readings-with-data.png)
+
+*The readings page displays recorded values by slot and provides controls to edit or delete them.*
+
+### Reports Dashboard
+
+![Daily Report](docs/screenshots/daily-report.png)
+
+*The daily report summarizes the day's readings and lists each measurement with its slot.*
+
+![Month-to-Date Report](docs/screenshots/month-to-date-report.png)
+
+*The month-to-date report summarizes readings from the first of the month through the selected date.*
+
+![Previous-Month Report](docs/screenshots/previous-month-report.png)
+
+*The previous-month report shows the selected calendar range and a friendly empty state when no readings are present.*
 
 ## Assumptions and limitations
 
