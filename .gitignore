@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+*.dump
+*.backup
+*.bak
+*.pgdump
+*.sql
+!server/src/db/schema.sql
+*.sql.gz
+*.sqlite
+*.sqlite3
+.DS_Store
