@@ -38,19 +38,37 @@ async function assertSlotAvailable(pool, userId, date, slot, ignoreId = null) {
   }
 }
 
-export async function listReadings(pool, userId, date) {
+export async function listReadings(pool, userId, { date, from, to, page, limit }) {
   const params = [userId];
   let where = 'user_id = $1';
   if (date) {
     params.push(date);
     where += ' AND reading_date = $2';
+  } else if (from && to) {
+    params.push(from, to);
+    where += ' AND reading_date BETWEEN $2 AND $3';
   }
-  const { rows } = await pool.query(
-    `SELECT ${COLUMNS} FROM readings WHERE ${where}
-      ORDER BY reading_date DESC, ${SLOT_ORDER}`,
+
+  const countResult = await pool.query(
+    `SELECT COUNT(*) AS total FROM readings WHERE ${where}`,
     params,
   );
-  return rows.map(toApiReading);
+  const total = Number(countResult.rows[0].total);
+  const limitParameter = params.length + 1;
+  const offsetParameter = params.length + 2;
+  const { rows } = await pool.query(
+    `SELECT ${COLUMNS} FROM readings WHERE ${where}
+      ORDER BY reading_date DESC, ${SLOT_ORDER}
+      LIMIT $${limitParameter} OFFSET $${offsetParameter}`,
+    [...params, limit, (page - 1) * limit],
+  );
+  return {
+    readings: rows.map(toApiReading),
+    total,
+    page,
+    limit,
+    total_pages: Math.ceil(total / limit),
+  };
 }
 
 /** All readings in an inclusive date range, oldest first (used by reports). */

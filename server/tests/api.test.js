@@ -140,7 +140,7 @@ describe('API', { skip: SKIP }, () => {
     assert.equal(fifth.status, 409);
 
     const list = await call('GET', `/readings?date=${yesterday}`, { token });
-    assert.equal(list.data.length, 4);
+    assert.equal(list.data.readings.length, 4);
   });
 
   test('users only see and change their own readings', async () => {
@@ -152,7 +152,7 @@ describe('API', { skip: SKIP }, () => {
     });
 
     const otherList = await call('GET', `/readings?date=${yesterday}`, { token: other });
-    assert.deepEqual(otherList.data, []);
+    assert.deepEqual(otherList.data.readings, []);
 
     const stolenUpdate = await call('PUT', `/readings/${reading.id}`, {
       token: other,
@@ -185,7 +185,75 @@ describe('API', { skip: SKIP }, () => {
     assert.equal(deleted.status, 204);
 
     const list = await call('GET', `/readings?date=${yesterday}`, { token });
-    assert.deepEqual(list.data, []);
+    assert.deepEqual(list.data.readings, []);
+  });
+
+  test('reading pagination validates parameters and returns user-scoped metadata', async () => {
+    const owner = await newUser('Page owner');
+    const other = await newUser('Page other');
+    const today = new Date();
+
+    for (let daysAgo = 1; daysAgo <= 25; daysAgo++) {
+      const date = new Date(today);
+      date.setDate(date.getDate() - daysAgo);
+      await call('POST', '/readings', {
+        token: owner,
+        body: { reading_date: todayString(date), slot: 'fasting', value: 100 + daysAgo },
+      });
+    }
+    await call('POST', '/readings', {
+      token: other,
+      body: { reading_date: yesterday, slot: 'fasting', value: 110 },
+    });
+
+    const first = await call('GET', '/readings', { token: owner });
+    assert.equal(first.status, 200);
+    assert.equal(first.data.total, 25);
+    assert.equal(first.data.page, 1);
+    assert.equal(first.data.limit, 20);
+    assert.equal(first.data.total_pages, 2);
+    assert.equal(first.data.readings.length, 20);
+
+    const second = await call('GET', '/readings?page=2&limit=20', { token: owner });
+    assert.equal(second.data.readings.length, 5);
+    assert.ok(first.data.readings.every((reading) => !second.data.readings.some((item) => item.id === reading.id)));
+    assert.ok(first.data.readings[0].reading_date > first.data.readings.at(-1).reading_date);
+
+    const otherPage = await call('GET', '/readings?page=1&limit=5', { token: other });
+    assert.equal(otherPage.data.total, 1);
+    assert.equal(otherPage.data.readings.length, 1);
+
+    for (const query of ['page=0', 'page=1.5', 'page=abc', 'limit=0', 'limit=101', 'limit=2.5']) {
+      const invalid = await call('GET', `/readings?${query}`, { token: owner });
+      assert.equal(invalid.status, 400, `${query} should be rejected`);
+    }
+  });
+
+  test('reading range filters support monthly chart data and reject invalid ranges', async () => {
+    const token = await newUser();
+    const today = new Date();
+    const inRange = new Date(today.getFullYear(), today.getMonth(), 1);
+    const outOfRange = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+    const inRangeDate = todayString(inRange);
+    const outOfRangeDate = todayString(outOfRange);
+
+    await call('POST', '/readings', {
+      token,
+      body: { reading_date: inRangeDate, slot: 'fasting', value: 101 },
+    });
+    await call('POST', '/readings', {
+      token,
+      body: { reading_date: outOfRangeDate, slot: 'fasting', value: 102 },
+    });
+
+    const range = await call('GET', `/readings?from=${inRangeDate}&to=${todayString()}`, { token });
+    assert.equal(range.status, 200);
+    assert.equal(range.data.total, 1);
+    assert.equal(range.data.readings[0].reading_date, inRangeDate);
+
+    assert.equal((await call('GET', `/readings?from=${inRangeDate}`, { token })).status, 400);
+    assert.equal((await call('GET', `/readings?from=${todayString()}&to=${inRangeDate}`, { token })).status, 400);
+    assert.equal((await call('GET', `/readings?date=${inRangeDate}&from=${inRangeDate}&to=${todayString()}`, { token })).status, 400);
   });
 
   test('daily report gives highest, lowest, average and the list of readings', async () => {

@@ -86,3 +86,7 @@ button.tab.active { color: var(--accent); border-bottom-color: var(--accent); fo
 
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--border); }
+.table-scroll { overflow-x: auto; }
+.date-link { padding: 0; background: transparent; color: var(--accent); text-decoration: underline; }
+.pagination { display: flex; justify-content: center; align-items: center; gap: 1rem; margin-top: 1rem; }
+.pagination span { color: var(--muted); font-size: 0.9rem; }

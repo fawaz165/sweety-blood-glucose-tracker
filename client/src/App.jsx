@@ -81,7 +81,7 @@ function Dashboard({ user, token, onLogout }) {
         </div>
 
         {tab === 'readings'
-          ? <ReadingsPage token={token} date={date} />
+          ? <ReadingsPage token={token} date={date} onDateChange={setDate} />
           : <ReportsPage token={token} date={date} />}
       </main>
     </div>
