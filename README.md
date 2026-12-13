@@ -68,7 +68,9 @@ The Express app is composed in `server/src/app.js`; routes handle HTTP/auth conc
 │   │       ├── ReadingsPage.jsx
 │   │       └── ReportsPage.jsx
 │   └── tests/
+│       ├── MonthlyGlucoseChart.test.jsx
 │       ├── ReadingForm.test.jsx
+│       ├── ReadingsPage.test.jsx
 │       ├── setup.js
 │       └── validation.test.js
 └── server/
@@ -242,7 +244,11 @@ From `client/`, run the frontend tests:
 npm test
 ```
 
-Vitest runs in jsdom. React Testing Library tests cover reading-form rendering, required fields, value boundaries and whole-number validation, successful creation, API errors, and edit mode. The same suite also tests frontend input validation.
+Vitest runs in jsdom. React Testing Library and unit tests cover:
+- Reading form rendering, required fields, value boundaries and whole-number validation, successful creation, API error handling, edit mode, disabled duplicate slots, automatic slot updates, all-slots-recorded state, and double-submit prevention (`ReadingForm.test.jsx`).
+- Readings-page add, edit, and delete feedback, slot re-enabling after deletion, and history pagination using mocked API responses (`ReadingsPage.test.jsx`).
+- Monthly glucose chart daily-average date aggregation, chronological sorting without gap-filling, short calendar date formatting, empty state, month changes, and error alerts (`MonthlyGlucoseChart.test.jsx`, with Recharts mocked in jsdom).
+- Frontend input validation for glucose values, real non-future dates, valid slots, and duplicate-slot rules (`validation.test.js`).
 
 ## Application Screenshots
 
