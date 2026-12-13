@@ -54,19 +54,19 @@ The Express app is composed in `server/src/app.js`; routes handle HTTP/auth conc
 │   ├── package.json
 │   ├── vite.config.js
 │   ├── vitest.config.js
-│   └── src/
-│       ├── App.jsx
-│       ├── api.js
-│       ├── main.jsx
-│       ├── slots.js
-│       ├── styles.css
-│       ├── validation.js
-│       └── components/
-│           ├── AuthForm.jsx
-│           ├── MonthlyGlucoseChart.jsx
-│           ├── ReadingForm.jsx
-│           ├── ReadingsPage.jsx
-│           └── ReportsPage.jsx
+│   ├── src/
+│   │   ├── App.jsx
+│   │   ├── api.js
+│   │   ├── main.jsx
+│   │   ├── slots.js
+│   │   ├── styles.css
+│   │   ├── validation.js
+│   │   └── components/
+│   │       ├── AuthForm.jsx
+│   │       ├── MonthlyGlucoseChart.jsx
+│   │       ├── ReadingForm.jsx
+│   │       ├── ReadingsPage.jsx
+│   │       └── ReportsPage.jsx
 │   └── tests/
 │       ├── ReadingForm.test.jsx
 │       ├── setup.js
