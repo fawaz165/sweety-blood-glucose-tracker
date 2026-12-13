@@ -14,16 +14,18 @@ Sweety is a full-stack application for recording blood glucose measurements and 
 - Daily, month-to-date, and previous-calendar-month reports.
 - Report count, highest, lowest, and average (displayed to one decimal place).
 - Daily reports include each reading and its slot.
+- Paginated, user-scoped reading history with previous/next controls.
+- Responsive monthly glucose chart with a tooltip for each reading's date, slot, and value.
 - Empty states for periods without readings.
 - PostgreSQL constraints back up important reading rules.
 
 ## Technology
 
-- **Frontend:** React 18, Vite
+- **Frontend:** React 18, Vite 7, Recharts
 - **Backend:** Node.js 20+, Express 4
 - **Database:** PostgreSQL (`pg`)
 - **Authentication:** `bcryptjs` (bcrypt-compatible hashes), `jsonwebtoken`
-- **Tests:** Node.js built-in test runner; API integration tests use PostgreSQL
+- **Tests:** Node.js built-in test runner for the backend; Vitest, React Testing Library, and jsdom for frontend tests; API integration tests use PostgreSQL
 
 ## Architecture
 
@@ -51,7 +53,7 @@ The Express app is composed in `server/src/app.js`; routes handle HTTP/auth conc
 │   ├── index.html
 │   ├── package.json
 │   ├── vite.config.js
-│   ├── tests/validation.test.js
+│   ├── vitest.config.js
 │   └── src/
 │       ├── App.jsx
 │       ├── api.js
@@ -61,9 +63,14 @@ The Express app is composed in `server/src/app.js`; routes handle HTTP/auth conc
 │       ├── validation.js
 │       └── components/
 │           ├── AuthForm.jsx
+│           ├── MonthlyGlucoseChart.jsx
 │           ├── ReadingForm.jsx
 │           ├── ReadingsPage.jsx
 │           └── ReportsPage.jsx
+│   └── tests/
+│       ├── ReadingForm.test.jsx
+│       ├── setup.js
+│       └── validation.test.js
 └── server/
     ├── package.json
     ├── scripts/seed.js
@@ -79,7 +86,7 @@ The Express app is composed in `server/src/app.js`; routes handle HTTP/auth conc
 
 ## Requirements
 
-- Node.js 20 or newer and npm.
+- Node.js 20.19 or newer and npm (Vite 7 requires Node.js 20.19+).
 - PostgreSQL 13 or newer, running and accessible from this machine.
 
 ## Installation
@@ -179,7 +186,7 @@ All routes other than the public health check, registration, and login require `
 | `POST` | `/api/auth/register` | Register with `{ "name", "email", "password" }` |
 | `POST` | `/api/auth/login` | Login with `{ "email", "password" }` |
 | `GET` | `/api/auth/me` | Return the authenticated user's public profile |
-| `GET` | `/api/readings?date=YYYY-MM-DD` | List the user's readings (date optional) |
+| `GET` | `/api/readings?page=1&limit=20` | Get a page of the user's readings; optional `date`, `from`, and `to` filters |
 | `POST` | `/api/readings` | Create `{ "reading_date", "slot", "value" }` |
 | `PUT` | `/api/readings/:id` | Update a reading owned by the user |
 | `DELETE` | `/api/readings/:id` | Delete a reading owned by the user |
@@ -188,6 +195,8 @@ All routes other than the public health check, registration, and login require `
 | `GET` | `/api/reports/monthly?date=YYYY-MM-DD` | The complete calendar month before the selected date's month |
 
 The `slot` values are `fasting`, `after_breakfast`, `after_lunch`, and `after_dinner`. Report responses contain `type`, `from`, `to`, `count`, `highest`, `lowest`, and `average`; an empty period returns count `0` and `null` statistics. Daily reports also include a `readings` array.
+
+The readings endpoint defaults to page `1` and limit `20`, accepts limits up to `100`, and returns `{ "readings": [], "total": 0, "page": 1, "limit": 20, "total_pages": 0 }` alongside the matching data. Optional inclusive `from` and `to` date filters are used to fetch a selected month for the chart. All results remain scoped to the authenticated user.
 
 ### Example requests
 
@@ -227,13 +236,13 @@ From `client/`, verify the production bundle:
 npm run build
 ```
 
-From `client/`, run the frontend validation tests:
+From `client/`, run the frontend tests:
 
 ```powershell
 npm test
 ```
 
-These test the form's pure validation rules; there is not yet an automated React component/browser test suite.
+Vitest runs in jsdom. React Testing Library tests cover reading-form rendering, required fields, value boundaries and whole-number validation, successful creation, API errors, and edit mode. The same suite also tests frontend input validation.
 
 ## Application Screenshots
 
@@ -274,11 +283,10 @@ These test the form's pure validation rules; there is not yet an automated React
 - `bcryptjs` implements bcrypt in JavaScript to avoid native build requirements.
 - JWTs expire after seven days and are stored in browser `localStorage`; an XSS issue could expose a stored token. This demo does not include refresh tokens or token revocation.
 - CORS allows the configured frontend origin. Configure a production origin explicitly before deployment.
-- The project has no rate limiting, email verification, password reset, pagination, charting, deployment configuration, or automated frontend component/browser tests.
+- The project has no rate limiting, email verification, password reset, deployment configuration, or end-to-end browser tests.
 
 ## Possible future improvements
 
 - Add a secure httpOnly-cookie session strategy, CSRF protections as appropriate, and login rate limiting.
-- Add browser/component and end-to-end tests.
-- Add charts, pagination, and optional export.
+- Add end-to-end browser tests and optional report export.
 - Add deployment guidance and a PostgreSQL development container.
