@@ -47,7 +47,7 @@ export default function ReadingForm({ token, date, editing, initialSlot, taken, 
 
       <label>
         Time slot
-        <select value={slot} onChange={(e) => setSlot(e.target.value)}>
+        <select value={slot} onChange={(e) => setSlot(e.target.value)} required>
           {SLOTS.map((s) => {
             const takenByOther = taken[s.key] && taken[s.key].id !== editing?.id;
             return (
