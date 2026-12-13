@@ -11,11 +11,17 @@ export default function ReadingsPage({ token, date, onDateChange }) {
   const [page, setPage] = useState(1);
   const [dayError, setDayError] = useState('');
   const [historyError, setHistoryError] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
   const [dayLoading, setDayLoading] = useState(true);
   const [historyLoading, setHistoryLoading] = useState(true);
+  const [deletingId, setDeletingId] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
   // null = nothing selected; { id, ... } = editing a reading; { slot } = adding to a slot
   const [selected, setSelected] = useState(null);
+
+  useEffect(() => {
+    setSuccessMessage('');
+  }, [date]);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,41 +57,91 @@ export default function ReadingsPage({ token, date, onDateChange }) {
   const bySlot = Object.fromEntries(readings.map((reading) => [reading.slot, reading]));
 
   async function remove(reading) {
+    if (deletingId !== null) return;
     if (!window.confirm(`Delete the ${reading.slot_label} reading (${reading.value} mg/dl)?`)) return;
+    setDayError('');
+    setSuccessMessage('');
+    setDeletingId(reading.id);
     try {
       await api(`/readings/${reading.id}`, { method: 'DELETE', token });
       setSelected(null);
+      setSuccessMessage(`${reading.slot_label} reading deleted.`);
       setRefreshKey((key) => key + 1);
     } catch (err) {
       setDayError(err.message);
+    } finally {
+      setDeletingId(null);
     }
   }
 
-  const formKey = selected?.id ? `edit-${selected.id}` : `new-${selected?.slot ?? 'none'}`;
+  function handleSaved(info) {
+    const slotLabel = SLOTS.find((s) => s.key === info?.slot)?.label;
+    const action = info?.mode === 'edit' ? 'updated' : 'added';
+    setDayError('');
+    setSuccessMessage(slotLabel ? `${slotLabel} reading ${action}.` : `Reading ${action}.`);
+    setSelected(null);
+    setRefreshKey((key) => key + 1);
+  }
+
+  const formKey = selected?.id ? `edit-${selected.id}` : `new-${date}-${selected?.slot ?? 'none'}`;
+  const formattedDate = date ? formatDisplayDate(date) : '';
 
   return (
     <section className="readings-page">
       {dayError && <p role="alert" className="error">{dayError}</p>}
+      {successMessage && <p role="status" className="success">{successMessage}</p>}
 
       <div className="card">
-        <h2>Readings for {date}</h2>
+        <h2>Readings for {formattedDate}</h2>
         {dayLoading && <p className="muted">Loading readings…</p>}
         <ul className="slot-list">
           {SLOTS.map((slot) => {
             const reading = bySlot[slot.key];
+            const isDeleting = deletingId === reading?.id;
             return (
               <li key={slot.key}>
                 <span className="slot-name">{slot.label}</span>
                 {reading ? (
                   <>
                     <span className="slot-value">{reading.value} mg/dl</span>
-                    <button className="secondary" onClick={() => setSelected(reading)}>Edit</button>
-                    <button className="danger" onClick={() => remove(reading)}>Delete</button>
+                    <div className="slot-actions">
+                      <button
+                        type="button"
+                        className="secondary"
+                        disabled={deletingId !== null}
+                        onClick={() => {
+                          setSuccessMessage('');
+                          setSelected(reading);
+                        }}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="danger"
+                        disabled={deletingId !== null}
+                        onClick={() => remove(reading)}
+                      >
+                        {isDeleting ? 'Deleting…' : 'Delete'}
+                      </button>
+                    </div>
                   </>
                 ) : (
                   <>
                     <span className="muted slot-value">Not recorded</span>
-                    <button className="secondary" onClick={() => setSelected({ slot: slot.key })}>Add</button>
+                    <div className="slot-actions">
+                      <button
+                        type="button"
+                        className="secondary"
+                        disabled={deletingId !== null}
+                        onClick={() => {
+                          setSuccessMessage('');
+                          setSelected({ slot: slot.key });
+                        }}
+                      >
+                        Add
+                      </button>
+                    </div>
                   </>
                 )}
               </li>
@@ -101,10 +157,7 @@ export default function ReadingsPage({ token, date, onDateChange }) {
         editing={selected?.id ? selected : null}
         initialSlot={selected?.slot}
         taken={bySlot}
-        onSaved={() => {
-          setSelected(null);
-          setRefreshKey((key) => key + 1);
-        }}
+        onSaved={handleSaved}
         onCancel={() => setSelected(null)}
       />
 

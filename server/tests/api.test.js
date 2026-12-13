@@ -186,6 +186,49 @@ describe('API', { skip: SKIP }, () => {
 
     const list = await call('GET', `/readings?date=${yesterday}`, { token });
     assert.deepEqual(list.data.readings, []);
+
+    const readded = await call('POST', '/readings', {
+      token,
+      body: { reading_date: yesterday, slot: 'after_breakfast', value: 132 },
+    });
+    assert.equal(readded.status, 201);
+    assert.equal(readded.data.value, 132);
+  });
+
+  test('editing a reading validates duplicate slots against other readings', async () => {
+    const token = await newUser();
+    const first = await call('POST', '/readings', {
+      token,
+      body: { reading_date: yesterday, slot: 'fasting', value: 102 },
+    });
+    const second = await call('POST', '/readings', {
+      token,
+      body: { reading_date: yesterday, slot: 'after_lunch', value: 148 },
+    });
+
+    const conflict = await call('PUT', `/readings/${second.data.id}`, {
+      token,
+      body: { reading_date: yesterday, slot: 'fasting', value: 149 },
+    });
+    assert.equal(conflict.status, 409);
+    assert.equal(conflict.data.error, 'You already have a Morning (fasting) reading for this date.');
+
+    const movedToFree = await call('PUT', `/readings/${second.data.id}`, {
+      token,
+      body: { reading_date: yesterday, slot: 'after_dinner', value: 149 },
+    });
+    assert.equal(movedToFree.status, 200);
+    assert.equal(movedToFree.data.slot, 'after_dinner');
+
+    // Database uniqueness constraint also blocks duplicate (user_id, reading_date, slot) directly.
+    const { rows: userRows } = await pool.query('SELECT user_id FROM readings WHERE id = $1', [first.data.id]);
+    await assert.rejects(
+      pool.query(
+        'INSERT INTO readings (user_id, reading_date, slot, value) VALUES ($1, $2, $3, $4)',
+        [userRows[0].user_id, yesterday, 'fasting', 110],
+      ),
+      (err) => err.code === '23505',
+    );
   });
 
   test('reading pagination validates parameters and returns user-scoped metadata', async () => {

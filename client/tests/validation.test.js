@@ -22,4 +22,23 @@ describe('validateReadingInput', () => {
     expect(check({ slot: 'bedtime' })).toBe('Please choose a time slot.');
     expect(check({})).toBeNull();
   });
+
+  it('rejects duplicate time slots when adding or moving to an occupied slot', () => {
+    const taken = {
+      fasting: { id: 1, slot: 'fasting', value: 100 },
+      after_lunch: { id: 2, slot: 'after_lunch', value: 140 },
+    };
+
+    expect(
+      validateReadingInput({ ...valid, slot: 'after_lunch' }, TODAY, { taken }),
+    ).toBe('You already have an After lunch reading for this date.');
+
+    expect(
+      validateReadingInput({ ...valid, slot: 'after_lunch' }, TODAY, { taken, editingId: 2 }),
+    ).toBeNull();
+
+    expect(
+      validateReadingInput({ ...valid, slot: 'fasting' }, TODAY, { taken, editingId: 2 }),
+    ).toBe('You already have a Morning (fasting) reading for this date.');
+  });
 });

@@ -15,7 +15,7 @@ Sweety is a full-stack application for recording blood glucose measurements and 
 - Report count, highest, lowest, and average (displayed to one decimal place).
 - Daily reports include each reading and its slot.
 - Paginated, user-scoped reading history with previous/next controls.
-- Responsive monthly glucose chart with a tooltip for each reading's date, slot, and value.
+- Responsive monthly glucose chart showing daily average glucose values with a tooltip for each date's average and reading count.
 - Empty states for periods without readings.
 - PostgreSQL constraints back up important reading rules.
 

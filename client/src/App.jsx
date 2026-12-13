@@ -55,7 +55,7 @@ function Dashboard({ user, token, onLogout }) {
         <h1>Sweety</h1>
         <div className="topbar-right">
           <span>Hi, {user.name}</span>
-          <button className="secondary" onClick={onLogout}>Log out</button>
+          <button type="button" className="secondary" onClick={onLogout}>Log out</button>
         </div>
       </header>
 
@@ -70,11 +70,21 @@ function Dashboard({ user, token, onLogout }) {
               onChange={(e) => e.target.value && setDate(e.target.value)}
             />
           </label>
-          <nav className="tabs">
-            <button className={tab === 'readings' ? 'tab active' : 'tab'} onClick={() => setTab('readings')}>
+          <nav className="tabs" aria-label="Primary">
+            <button
+              type="button"
+              className={tab === 'readings' ? 'tab active' : 'tab'}
+              aria-current={tab === 'readings' ? 'page' : undefined}
+              onClick={() => setTab('readings')}
+            >
               Readings
             </button>
-            <button className={tab === 'reports' ? 'tab active' : 'tab'} onClick={() => setTab('reports')}>
+            <button
+              type="button"
+              className={tab === 'reports' ? 'tab active' : 'tab'}
+              aria-current={tab === 'reports' ? 'page' : undefined}
+              onClick={() => setTab('reports')}
+            >
               Reports
             </button>
           </nav>

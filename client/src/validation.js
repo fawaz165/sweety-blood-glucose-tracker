@@ -1,4 +1,5 @@
 import { todayString } from './api.js';
+import { duplicateSlotMessage } from './slots.js';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const INTEGER_RE = /^-?\d+$/;
@@ -13,7 +14,11 @@ function isRealCalendarDate(text) {
     && date.getUTCDate() === day;
 }
 
-export function validateReadingInput({ reading_date, slot, value }, today = todayString()) {
+export function validateReadingInput(
+  { reading_date, slot, value },
+  today = todayString(),
+  { taken = null, editingId = null } = {},
+) {
   if (value === undefined || value === null || String(value).trim() === '') {
     return 'Please enter a glucose value.';
   }
@@ -29,5 +34,9 @@ export function validateReadingInput({ reading_date, slot, value }, today = toda
   if (!isRealCalendarDate(date)) return 'Please enter a valid date (YYYY-MM-DD).';
   if (date > today) return 'Date cannot be in the future.';
   if (!VALID_SLOTS.has(slot)) return 'Please choose a time slot.';
+
+  if (taken && taken[slot] && taken[slot].id !== editingId) {
+    return duplicateSlotMessage(slot);
+  }
   return null;
 }

@@ -111,4 +111,66 @@ describe('ReadingForm', () => {
     expect(defaultProps.onSaved).toHaveBeenCalledOnce();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
   });
+
+  it('disables already-recorded slots and prevents duplicate submission', () => {
+    const taken = {
+      fasting: { id: 1, slot: 'fasting', value: 105 },
+      after_lunch: { id: 2, slot: 'after_lunch', value: 145 },
+    };
+
+    renderForm({ taken, initialSlot: 'fasting' });
+
+    expect(screen.getByRole('option', { name: 'Morning (fasting) (already added)' })).toBeDisabled();
+    expect(screen.getByRole('option', { name: 'After breakfast' })).toBeEnabled();
+    expect(screen.getByRole('option', { name: 'After lunch (already added)' })).toBeDisabled();
+    expect(screen.getByLabelText('Time slot')).toHaveValue('after_breakfast');
+  });
+
+  it('updates selected slot automatically when taken slots load after mount', async () => {
+    const { rerender } = renderForm({ taken: {} });
+    expect(screen.getByLabelText('Time slot')).toHaveValue('fasting');
+
+    rerender(
+      <ReadingForm
+        {...defaultProps}
+        taken={{ fasting: { id: 1, slot: 'fasting', value: 102 } }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Time slot')).toHaveValue('after_breakfast');
+    });
+  });
+
+  it('disables submission and explains when all four slots are already recorded', () => {
+    const taken = {
+      fasting: { id: 1, slot: 'fasting', value: 100 },
+      after_breakfast: { id: 2, slot: 'after_breakfast', value: 120 },
+      after_lunch: { id: 3, slot: 'after_lunch', value: 130 },
+      after_dinner: { id: 4, slot: 'after_dinner', value: 140 },
+    };
+
+    renderForm({ taken });
+
+    expect(screen.getByText(/All four time slots for this date already have readings/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add reading' })).toBeDisabled();
+    expect(screen.getByLabelText('Glucose (mg/dl)')).toBeDisabled();
+  });
+
+  it('prevents repeated submissions while saving', async () => {
+    let resolveRequest;
+    vi.mocked(api).mockImplementationOnce(
+      () => new Promise((resolve) => { resolveRequest = resolve; }),
+    );
+    renderForm();
+
+    submitWithValue('115');
+    expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+
+    fireEvent.submit(screen.getByRole('button', { name: 'Saving…' }).closest('form'));
+    expect(api).toHaveBeenCalledTimes(1);
+
+    resolveRequest({});
+    await waitFor(() => expect(defaultProps.onSaved).toHaveBeenCalledOnce());
+  });
 });

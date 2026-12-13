@@ -35,9 +35,15 @@ export default function ReportsPage({ token, date }) {
         <MonthlyGlucoseChart token={token} date={date} />
       </Suspense>
 
-      <div className="report-tabs">
+      <div className="report-tabs" role="group" aria-label="Report period">
         {REPORTS.map((r) => (
-          <button key={r.key} className={type === r.key ? 'tab active' : 'tab'} onClick={() => setType(r.key)}>
+          <button
+            key={r.key}
+            type="button"
+            className={type === r.key ? 'tab active' : 'tab'}
+            aria-pressed={type === r.key}
+            onClick={() => setType(r.key)}
+          >
             {r.label}
           </button>
         ))}
@@ -68,19 +74,21 @@ export default function ReportsPage({ token, date }) {
               </dl>
 
               {report.readings && (
-                <table>
-                  <thead>
-                    <tr><th>Time slot</th><th>Value</th></tr>
-                  </thead>
-                  <tbody>
-                    {report.readings.map((r) => (
-                      <tr key={r.id}>
-                        <td>{r.slot_label}</td>
-                        <td>{r.value} mg/dl</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <div className="table-scroll">
+                  <table>
+                    <thead>
+                      <tr><th>Time slot</th><th>Value</th></tr>
+                    </thead>
+                    <tbody>
+                      {report.readings.map((r) => (
+                        <tr key={r.id}>
+                          <td>{r.slot_label}</td>
+                          <td>{r.value} mg/dl</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </>
           )}
