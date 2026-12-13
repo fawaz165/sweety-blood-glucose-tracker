@@ -276,17 +276,22 @@ Vitest runs in jsdom. React Testing Library tests cover reading-form rendering, 
 
 *The previous-month report shows the selected calendar range and a friendly empty state when no readings are present.*
 
-## Assumptions and limitations
+## Notes
+
+### Assumptions
 
 - A calendar day is interpreted using the server's local time zone for date validation; browsers use their local date for the date picker.
-- “Previous month” means the entire calendar month before the selected date's month.
+- “Previous month” means the complete calendar month before the selected date's month.
 - `bcryptjs` implements bcrypt in JavaScript to avoid native build requirements.
+
+### Current Limitations
+
 - JWTs expire after seven days and are stored in browser `localStorage`; an XSS issue could expose a stored token. This demo does not include refresh tokens or token revocation.
 - CORS allows the configured frontend origin. Configure a production origin explicitly before deployment.
 - The project has no rate limiting, email verification, password reset, deployment configuration, or end-to-end browser tests.
 
-## Possible future improvements
+### Future Improvements
 
-- Add a secure httpOnly-cookie session strategy, CSRF protections as appropriate, and login rate limiting.
+- Add a secure httpOnly-cookie authentication strategy, CSRF protection as appropriate, and login rate limiting.
 - Add end-to-end browser tests and optional report export.
 - Add deployment guidance and a PostgreSQL development container.
